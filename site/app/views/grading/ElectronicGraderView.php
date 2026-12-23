@@ -539,7 +539,11 @@ HTML;
         }
 
         $peer = false;
-        if ($gradeable->hasPeerComponent() && $this->core->getUser()->getGroup() === User::GROUP_STUDENT) {
+        if (
+            $gradeable->hasPeerComponent()
+            && $this->core->getUser()->getGroup() > $gradeable->getMinGradingGroup()
+            && $this->core->getAccess()->isGradedGradeableInPeerAssignment($gradeable, null, $this->core->getUser())
+        ) {
             $peer = true;
         }
         //Each table column is represented as an array with the following entries:

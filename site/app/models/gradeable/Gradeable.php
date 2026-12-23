@@ -1821,7 +1821,15 @@ class Gradeable extends AbstractModel {
      * @return GradingSection[]
      */
     public function getGradingSectionsForUser(User $user) {
-        if ($this->hasPeerComponent() && $user->getGroup() === User::GROUP_STUDENT) {
+        // Students always use their peer assignment. Staff below the minimum grading group
+        // use it only if they have one; everyone else uses registration/rotating sections.
+        if (
+            $this->hasPeerComponent()
+            && (
+                $user->getGroup() === User::GROUP_STUDENT
+                || ($user->getGroup() > $this->getMinGradingGroup() && !empty($this->core->getQueries()->getPeerAssignment($this->getId(), $user->getId())))
+            )
+        ) {
             if ($this->isTeamAssignment()) {
                 $users = $this->core->getQueries()->getUsersById($this->core->getQueries()->getPeerAssignment($this->getId(), $user->getId()));
                 $teams = [];

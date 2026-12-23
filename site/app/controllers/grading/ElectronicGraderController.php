@@ -1047,7 +1047,9 @@ class ElectronicGraderController extends AbstractController {
         $gradeableUrl = $this->core->buildCourseUrl(['gradeable', $gradeable->getId(), 'grading', 'details']);
         $this->core->getOutput()->addBreadcrumb("{$gradeable->getTitle()} Grading", $gradeableUrl);
 
-        $peer = ($gradeable->hasPeerComponent() && $current_user->getGroup() == User::GROUP_STUDENT);
+        $peer = $gradeable->hasPeerComponent()
+            && $current_user->getGroup() > $gradeable->getMinGradingGroup()
+            && $this->core->getAccess()->isGradedGradeableInPeerAssignment($gradeable, null, $current_user);
         if (!$this->core->getAccess()->canI("grading.electronic.details", ["gradeable" => $gradeable])) {
             $this->core->addErrorMessage("You do not have permission to grade {$gradeable->getTitle()}");
             $this->core->redirect($this->core->buildCourseUrl());
@@ -1873,7 +1875,7 @@ class ElectronicGraderController extends AbstractController {
         // when they actually have a peer grading assignment; full access graders/instructors
         // keep using the normal section-based order since they can already see everything.
         $peer = $gradeable->hasPeerComponent()
-            && !$this->core->getUser()->accessFullGrading()
+            && $this->core->getUser()->getGroup() > $gradeable->getMinGradingGroup()
             && $this->core->getAccess()->isGradedGradeableInPeerAssignment($gradeable, null, $this->core->getUser());
         $team = $gradeable->isTeamAssignment();
         $blind_grading = $this->amIBlindGrading($gradeable, $this->core->getUser(), $peer);
